@@ -12,7 +12,21 @@
 
 ## 安装
 
-### 方式一：下载预编译发布包（推荐）
+### 方式一：让 AI 助手自动安装（推荐）
+
+将以下提示词直接发给 Claude Code、Codex 等 AI 助手即可完成安装、Skill 配置与授权引导：
+
+```text
+帮我在这台电脑上配置新片场 CLI（xpc）正式版，让当前 Agent 可以帮我管理自己的新片场作品集和灵感库。
+
+1. 阅读长期有效的安装说明：
+   https://raw.githubusercontent.com/xinpianchang/xpc-cli/main/INSTALL.md
+2. 按说明读取公开的 distribution.json，下载并校验最新正式版 xpc CLI 和配套 Skill，安装到当前 Agent 对应的技能目录。除非我明确指定版本，否则不要固定版本号。
+3. 执行 xpc auth login --begin，展示本次登录的授权链接和验证码，等待我在网页核对账号、手动输入验证码并完成授权，再执行 xpc auth login --complete。
+4. 验证 CLI 版本与登录状态（xpc --version / xpc auth status）。就绪后告诉我可以用它做哪些操作。
+```
+
+### 方式二：手动下载预编译发布包
 
 从 [GitHub Releases](https://github.com/xinpianchang/xpc-cli/releases) 下载对应版本的 `xpc-cli-v<版本>.zip`，解压后运行安装脚本（无需 sudo，会同时安装 `xpc` 与 Claude Code / Codex Skill）：
 
@@ -25,9 +39,7 @@
   powershell -ExecutionPolicy Bypass -File .\xpc-cli-v<版本>\install.ps1
   ```
 
-如果使用 AI 助手安装，可直接让 Agent 阅读仓库中的 `INSTALL.md` 按步骤执行。
-
-### 方式二：通过 `go install` 安装
+### 方式三：通过 `go install` 安装
 
 需要 Go 1.25+：
 
