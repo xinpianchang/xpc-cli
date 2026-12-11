@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "name": "xpc",
+  "version": "0.3.0",
+  "server": "https://app.xinpianchang.com",
+  "install_url": "https://github.com/xinpianchang/xpc-cli/blob/main/INSTALL.md",
+  "assets": {
+    "xpc-cli-v0.3.0.zip": {
+      "url": "https://github.com/xinpianchang/xpc-cli/releases/download/v0.3.0/xpc-cli-v0.3.0.zip",
+      "sha256": "ef3069a623b27063aad8097d3fb5305b2e6dd76227ef809710055bce554b3572"
+    }
+  }
+}

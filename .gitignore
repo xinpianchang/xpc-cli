@@ -1,0 +1,5 @@
+bin/
+dist/
+*.part
+.DS_Store
+docs/shots/
