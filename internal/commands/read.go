@@ -49,12 +49,14 @@ func sameOrigin(raw, base string) bool {
 	return err1 == nil && err2 == nil && u.Scheme == b.Scheme && strings.EqualFold(u.Host, b.Host)
 }
 
+var errUnsafeRedirect = errors.New("unsafe download redirect")
+
 func checkHTTPSRedirect(req *http.Request, via []*http.Request) error {
 	if len(via) >= 10 {
-		return errors.New("stopped after 10 redirects")
+		return fmt.Errorf("%w: stopped after 10 redirects", errUnsafeRedirect)
 	}
 	if req.URL.Scheme != "https" {
-		return errors.New("refused non-https redirect")
+		return fmt.Errorf("%w: refused non-https redirect", errUnsafeRedirect)
 	}
 	return nil
 }
@@ -199,6 +201,9 @@ func (a *App) downloadWork(cmd *cobra.Command, s *client.Session, path, out, qua
 	req.Header.Set("User-Agent", client.UserAgent())
 	resp, err := (&http.Client{CheckRedirect: checkHTTPSRedirect}).Do(req)
 	if err != nil {
+		if errors.Is(err, errUnsafeRedirect) {
+			return client.Failure("download_unavailable", "下载重定向不符合安全策略，已拒绝", client.ExitGeneral)
+		}
 		return &client.Error{Code: "network_error", Message: "下载失败，请稍后重试", Retryable: true, Exit: client.ExitRetryable}
 	}
 	defer resp.Body.Close()
