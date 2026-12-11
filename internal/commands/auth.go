@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strings"
 	"time"
 
 	qrcode "github.com/skip2/go-qrcode"
@@ -258,7 +259,7 @@ func (a *App) startSession(ctx context.Context, s *client.Session) (client.Pendi
 		qrDir := filepath.Join(dir, "login")
 		if err = os.MkdirAll(qrDir, 0o700); err == nil {
 			if png, qerr := qrcode.Encode(created.VerificationURL, qrcode.Medium, 320); qerr == nil {
-				path := filepath.Join(qrDir, "login-"+created.SessionID[:8]+".png")
+				path := filepath.Join(qrDir, "login-"+qrSessionPrefix(created.SessionID)+".png")
 				if os.WriteFile(path, png, 0o600) == nil {
 					p.QRImagePath = path
 				}
@@ -302,6 +303,22 @@ func removeQR(path string) {
 	if path != "" {
 		_ = os.Remove(path)
 	}
+}
+
+func qrSessionPrefix(sessionID string) string {
+	clean := strings.Map(func(r rune) rune {
+		if (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9') || r == '-' || r == '_' {
+			return r
+		}
+		return -1
+	}, sessionID)
+	if len(clean) > 8 {
+		return clean[:8]
+	}
+	if clean == "" {
+		return "session"
+	}
+	return clean
 }
 
 func (a *App) status() (*StatusView, error) {

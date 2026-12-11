@@ -353,3 +353,52 @@ func TestValidateRegionBody(t *testing.T) {
 		t.Fatalf("find %+v", m)
 	}
 }
+
+func TestQRSessionPrefix(t *testing.T) {
+	if got := qrSessionPrefix("0123456789abcdef"); got != "01234567" {
+		t.Fatalf("long: %q", got)
+	}
+	if got := qrSessionPrefix("abc"); got != "abc" {
+		t.Fatalf("short: %q", got)
+	}
+	if got := qrSessionPrefix("../a/b"); got != "ab" {
+		t.Fatalf("sanitize: %q", got)
+	}
+	if got := qrSessionPrefix("///"); got != "session" {
+		t.Fatalf("empty fallback: %q", got)
+	}
+}
+
+func TestCheckHTTPSRedirect(t *testing.T) {
+	httpsReq, _ := http.NewRequest("GET", "https://cdn.xinpianchang.com/file.mp4", nil)
+	if err := checkHTTPSRedirect(httpsReq, make([]*http.Request, 1)); err != nil {
+		t.Fatalf("https redirect should pass: %v", err)
+	}
+	httpReq, _ := http.NewRequest("GET", "http://cdn.xinpianchang.com/file.mp4", nil)
+	if err := checkHTTPSRedirect(httpReq, make([]*http.Request, 1)); err == nil {
+		t.Fatal("http redirect must be rejected")
+	}
+	if err := checkHTTPSRedirect(httpsReq, make([]*http.Request, 10)); err == nil {
+		t.Fatal("too many redirects must be rejected")
+	}
+}
+
+func TestRedactHeaders(t *testing.T) {
+	h := http.Header{}
+	h.Set("Authorization", "OSS secret:sig")
+	h.Set("X-Oss-Security-Token", "sts-token")
+	h.Set("Content-Type", "video/mp4")
+	got := strings.Join(redactHeaders(h), ";")
+	if strings.Contains(got, "secret:sig") || strings.Contains(got, "sts-token") {
+		t.Fatalf("sensitive header leaked: %s", got)
+	}
+	if !strings.Contains(got, "Authorization=<redacted>") || !strings.Contains(got, "Content-Type=video/mp4") {
+		t.Fatalf("unexpected redact output: %s", got)
+	}
+}
+
+func TestDefaultUpdateURLs(t *testing.T) {
+	if !strings.HasPrefix(VersionManifestURL, "https://") || !strings.HasPrefix(VersionInstallURL, "https://") {
+		t.Fatalf("default update urls must be https: manifest=%q install=%q", VersionManifestURL, VersionInstallURL)
+	}
+}

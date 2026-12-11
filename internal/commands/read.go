@@ -17,6 +17,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -46,6 +47,43 @@ func sameOrigin(raw, base string) bool {
 	u, err1 := url.Parse(raw)
 	b, err2 := url.Parse(base)
 	return err1 == nil && err2 == nil && u.Scheme == b.Scheme && strings.EqualFold(u.Host, b.Host)
+}
+
+func checkHTTPSRedirect(req *http.Request, via []*http.Request) error {
+	if len(via) >= 10 {
+		return errors.New("stopped after 10 redirects")
+	}
+	if req.URL.Scheme != "https" {
+		return errors.New("refused non-https redirect")
+	}
+	return nil
+}
+
+func isSensitiveHeader(name string) bool {
+	k := strings.ToLower(strings.TrimSpace(name))
+	for _, needle := range []string{"authorization", "cookie", "token", "secret", "signature", "credential", "api-key", "apikey", "auth"} {
+		if strings.Contains(k, needle) {
+			return true
+		}
+	}
+	return false
+}
+
+func redactHeaders(h http.Header) []string {
+	keys := make([]string, 0, len(h))
+	for k := range h {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	out := make([]string, 0, len(keys))
+	for _, k := range keys {
+		if isSensitiveHeader(k) {
+			out = append(out, k+"=<redacted>")
+		} else {
+			out = append(out, k+"="+strings.Join(h[k], ","))
+		}
+	}
+	return out
 }
 
 func jsonUnmarshal(raw string, v interface{}) error { return json.Unmarshal([]byte(raw), v) }
@@ -159,7 +197,7 @@ func (a *App) downloadWork(cmd *cobra.Command, s *client.Session, path, out, qua
 	defer cancel()
 	req, _ := http.NewRequestWithContext(ctx, "GET", fileURL, nil)
 	req.Header.Set("User-Agent", client.UserAgent())
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := (&http.Client{CheckRedirect: checkHTTPSRedirect}).Do(req)
 	if err != nil {
 		return &client.Error{Code: "network_error", Message: "下载失败，请稍后重试", Retryable: true, Exit: client.ExitRetryable}
 	}
@@ -287,11 +325,7 @@ func putPart(ctx context.Context, f *os.File, fileName, fileMime string, pr prep
 	raw, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
 	if resp.StatusCode >= 300 {
 		if os.Getenv("XPC_CLI_DEBUG") != "" {
-			hk := []string{}
-			for k, v := range req.Header {
-				hk = append(hk, k+"="+strings.Join(v, ","))
-			}
-			fmt.Fprintf(os.Stderr, "[debug] upload %s %s form=%v headers=%v → HTTP %d: %.400s\n", method, req.URL.Host, pr.IsFormUpload, hk, resp.StatusCode, raw)
+			fmt.Fprintf(os.Stderr, "[debug] upload %s %s form=%v headers=%v → HTTP %d: %.400s\n", method, req.URL.Host, pr.IsFormUpload, redactHeaders(req.Header), resp.StatusCode, raw)
 		}
 		return nil, "", fmt.Errorf("HTTP %d", resp.StatusCode)
 	}
