@@ -1,5 +1,7 @@
 # 新片场 CLI（`xpc`）
 
+简体中文 | [English](README.en.md)
+
 [新片场](https://www.xinpianchang.com) 官方命令行客户端，面向终端用户与 AI 助手（Claude Code、Codex 等）设计，内置配套 Agent Skill（`skills/xinpianchang`）。
 
 ## 能力与权限边界
