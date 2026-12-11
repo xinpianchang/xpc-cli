@@ -17,12 +17,12 @@ import (
 	"github.com/xinpianchang/xpc-cli/internal/client"
 )
 
-// 构建时通过 -ldflags 注入。
+// 构建时通过 -ldflags 注入；默认指向官方公开仓库，使 go install 构建也可检查更新。
 var (
 	Version            = "0.3.0"
 	DefaultServer      = "https://app.xinpianchang.com"
-	VersionManifestURL = ""
-	VersionInstallURL  = ""
+	VersionManifestURL = "https://raw.githubusercontent.com/xinpianchang/xpc-cli/main/distribution.json"
+	VersionInstallURL  = "https://github.com/xinpianchang/xpc-cli/blob/main/INSTALL.md"
 )
 
 // App 保存一次命令执行的依赖。
